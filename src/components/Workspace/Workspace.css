@@ -4,7 +4,7 @@
   padding-left: var(--sidebar-width);
 }
 .workspace main {
-  width: min(1072px, 100% - 2 * var(--edge));
+  width: min(1200px, 100% - 2 * var(--edge));
   margin: 0 auto;
   padding: clamp(36px, 6vh, 68px) 0 48px;
   outline: none;

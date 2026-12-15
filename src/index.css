@@ -55,6 +55,14 @@ body {
   line-height: 1.5;
   letter-spacing: -0.013em;
 }
+@media (min-width: 1400px) {
+  body {
+    font-size: 15px;
+  }
+  :root {
+    --gap: 28px;
+  }
+}
 body:has(dialog[open]) {
   overflow: hidden;
 }
