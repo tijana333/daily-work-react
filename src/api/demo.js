@@ -26,6 +26,7 @@ function save(entries) {
   sessionStorage.setItem(key, JSON.stringify(entries));
 }
 export const demoApi = {
+  /** @param {{month?:number,year?:number}} [filters] */
   async loadEntries({ month, year } = {}) {
     const prefix =
       month && year ? year + "-" + String(month).padStart(2, "0") + "-" : "";

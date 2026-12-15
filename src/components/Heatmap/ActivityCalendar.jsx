@@ -15,6 +15,7 @@ function Day({ date, entry, column, today, loading, activeDay, onShow }) {
   const visible = activeDay === number;
   const show = () => onShow(number);
   const hide = () => onShow((current) => (current === number ? null : current));
+  /** @type {React.HTMLAttributes<HTMLElement>} */
   const props = {
     className: "calendar-day" + (loading ? " skeleton" : ""),
     "aria-current": iso === today ? "date" : undefined,

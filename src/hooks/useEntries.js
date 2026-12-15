@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "./useAuth";
 
+/** @param {{month?:number,year?:number,includePrevious?:boolean,revision?:number}} [filters] */
 export function useEntries({
   month,
   year,

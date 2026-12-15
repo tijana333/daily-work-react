@@ -22,7 +22,7 @@ import Reflection from "./Reflection";
 import { draftFor, limits, validate } from "./entry";
 import "./EntryForm.css";
 
-function Field({ name, label, error, children, count }) {
+function Field({ name, label, error, children, count = 0 }) {
   return (
     <div className="field">
       <div className="row-between">
@@ -64,7 +64,9 @@ function EntryForm({ entryToEdit }) {
     draftFor(entryToEdit?.date.slice(0, 10) ?? today, entryToEdit),
   );
   const [lookup, setLookup] = useState(entryToEdit ? null : today);
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState(
+    /** @type {Record<string, string>} */ ({}),
+  );
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [revision, setRevision] = useState(0);
@@ -331,7 +333,7 @@ function EntryForm({ entryToEdit }) {
           >
             <textarea
               {...inputProps("note")}
-              rows="3"
+              rows={3}
               placeholder="Add thoughts, wins, or anything worth remembering…"
             />
           </Field>

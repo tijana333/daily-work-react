@@ -4,6 +4,8 @@ import { currentUser, signIn, signOut } from "../api/auth";
 import { entriesApi } from "../api/entriesApi";
 import { inDemo, startDemo, endDemo, demoApi } from "../api/demo";
 
+/** @typedef {{mode:string,user?:{_id:string,email:string},notice?:string,error?:string}} Session */
+/** @type {Session} */
 const guest = { mode: "guest" };
 const demo = { mode: "demo" };
 const checking = { mode: "checking" };
@@ -16,7 +18,9 @@ function notifyTabs() {
 }
 
 export default function AuthProvider({ children }) {
-  const [session, setSession] = useState(() => (inDemo() ? demo : checking));
+  const [session, setSession] = useState(
+    /** @returns {Session} */ () => (inDemo() ? demo : checking),
+  );
 
   useEffect(() => {
     if (session.mode !== "checking") return;

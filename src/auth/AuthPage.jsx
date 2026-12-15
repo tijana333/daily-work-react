@@ -20,7 +20,11 @@ export default function AuthPage({ register }) {
   const { state } = useLocation();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState({ form: error });
+  const [errors, setErrors] = useState(
+    /** @type {{form?:string,email?:string,password?:string}} */ ({
+      form: error,
+    }),
+  );
   const action = register ? "Create account" : "Sign in";
   useEffect(() => {
     document.title = action + " · Daily Work";

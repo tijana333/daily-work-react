@@ -7,6 +7,7 @@ export function entriesApi(onExpired) {
     return response;
   }
   return {
+    /** @param {{month?:number,year?:number}} [filters] */
     loadEntries: ({ month, year } = {}) =>
       journal(month && year ? `?month=${month}&year=${year}` : ""),
     loadEntryByDate: (date) => journal("?date=" + encodeURIComponent(date)),

@@ -201,7 +201,7 @@ function Workspace({ children }) {
           </div>
         </Dialog>
       )}
-      <main id="main" tabIndex="-1" ref={main}>
+      <main id="main" tabIndex={-1} ref={main}>
         {showNotice && (
           <div className="session-notice" role="status">
             {notice}
