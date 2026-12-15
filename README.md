@@ -15,7 +15,7 @@
 
 ![Today with a draft entry, hours and intensity controls, weekly totals and a reflection prompt](docs/readme/today.webp)
 
-**The demo uses a shared journal.** Anyone with access can read and change entries. Use non-sensitive text and leave other visitors’ work intact.
+**Try Demo** opens a blank journal in this tab. Refreshing keeps its entries. Exiting clears them. The linked live site may still run the earlier shared journal, so use non-sensitive text there.
 
 ## Product tour
 
@@ -45,7 +45,7 @@ Chrome captured the local production build using a fixed date and isolated, in-m
 
 ![React uses Fetch over HTTPS to call Next.js route handlers. Zod checks writes and Mongoose connects the API to MongoDB.](docs/readme/architecture.svg)
 
-This repository contains the browser application. The separate API owns the database connection and validates incoming writes. The [REST client](src/api/entriesApi.js) centralizes the endpoint, JSON encoding and response parsing. Components receive the HTTP status, success flag and response body.
+This repository contains the browser application. The separate API owns the database connection and validates incoming writes. The [REST client](src/api/request.js) centralizes the endpoint, JSON encoding and response parsing. Components receive the HTTP status, success flag and response body.
 
 | Layer | Technology and role |
 | --- | --- |
@@ -53,7 +53,13 @@ This repository contains the browser application. The separate API owns the data
 | Presentation | CSS custom properties coordinate spacing, typography and color. Fontsource serves Inter locally, and Lucide supplies SVG icons. |
 | Tooling | Vite 8 runs the development server and bundles static assets. ESLint checks JavaScript and hook usage. |
 | API | Next.js 16 route handlers in TypeScript process requests. Zod validates dates, numeric ranges and text lengths. |
-| Storage | Mongoose reuses the MongoDB connection and defines a timestamped entry schema with a unique index on the date. |
+| Storage | Mongoose reuses the MongoDB connection and defines a timestamped entry schema with a unique index on owner and date. |
+
+### Authentication
+
+[AuthProvider](src/auth/AuthProvider.jsx) checks `GET /api/auth/me` before mounting a private route. Registration and login post credentials to `/api/auth/register` or `/api/auth/login`, then confirm the session through `me`. React keeps the returned identity in memory. The browser handles the HttpOnly cookie. A journal 401 or successful `POST /api/auth/logout` unmounts the workspace and its drafts.
+
+[useAuth](src/hooks/useAuth.js) selects the [account API](src/api/entriesApi.js) or the [demo adapter](src/api/demo.js). The backend derives ownership from the session. Demo entries live under a dedicated `sessionStorage` key. Demo mode never sends journal requests or imports account data.
 
 ### API requests
 
@@ -80,7 +86,8 @@ This repository contains the browser application. The separate API owns the data
 src/
 ├── main.jsx, App.jsx    BrowserRouter, routes and edit handoff
 ├── index.css           Design tokens and shared controls
-├── api/                Fetch client
+├── api/                Credentialed Fetch client and demo adapter
+├── auth/               Session provider, account forms and profile
 ├── assets/             Weekly landscape illustration
 ├── components/
 │   ├── Workspace/      Navigation, help and shortcuts
@@ -98,18 +105,18 @@ docs/                   Screenshots, diagram and redesign comparison
 
 ## Local setup
 
-Use Node.js 24 and npm. The frontend requires **no environment variables**. By default, local builds connect to the same hosted API as the demo.
+Use Node.js 24 and npm. The frontend requires **no environment variables**. Local development and preview proxy `/api` to `http://127.0.0.1:3000`.
 
 ```bash
-git clone https://github.com/tijana333/daily-work-react.git
-cd daily-work-react
+# From the frontend checkout containing the local branch
+git switch feature/authentication
 npm ci
 npm run dev
 ```
 
 Open the URL Vite prints, usually [localhost:5173](http://localhost:5173).
 
-For isolated development, backend collaborators can set `MONGODB_URI` in the **backend’s** `.env.local` using a dedicated development database, run that service and point `API_URL` in [entriesApi.js](src/api/entriesApi.js) at its local `/api/entries` endpoint. Keep database credentials out of frontend files and version control.
+For account access, run the backend at commit `4181dc8` on port 3000 with an isolated development `MONGODB_URI`. Set `FRONTEND_ORIGIN=http://localhost:5173` in the backend environment. Keep credentials out of frontend files. Use the same hostname and port when opening the frontend so the backend can validate Origin on writes.
 
 | Command | Purpose |
 | --- | --- |
@@ -119,19 +126,20 @@ For isolated development, backend collaborators can set `MONGODB_URI` in the **b
 | `npm run build` | Bundle the frontend into `dist/` |
 | `npm run preview` | Serve the existing production build locally |
 
-[Vercel rewrites](vercel.json) serve the application entry point for direct visits to client routes.
+[Vercel rewrites](vercel.json) forward `/api` to the backend before the SPA fallback. This keeps browser requests same-origin. Before rollout, verify that the backend supports authentication and the hosted proxy preserves Origin, Set-Cookie and private cache controls.
 
 ## Testing
 
 | Scope | Coverage |
 | --- | --- |
+| [Authentication tests](test/auth.test.js) | Session checks, failed session verification, expired sessions and isolated demo storage |
 | [Six regression tests](test/entries.test.js) | Local dates, leap days, draft initialization, zero hours, input boundaries and monthly calculations |
 | Isolated browser checks | Create, read, edit, delete, validation, saving and saved feedback, conflicts, failed requests, retries, filtering, sorting and calendar navigation |
 | Accessibility and layout | Chrome with Playwright and axe, keyboard navigation, touch emulation, reduced motion and viewport checks from 320 to 1920 pixels |
 
 Only the Node tests run under `npm test`. The browser checks were run separately.
 
-**Live API verification · December 15, 2026.** A separate check created one tagged record on an unused date and read it back by ID and date. After deleting that record, the date query was empty and the ID returned HTTP 404. Updates and error scenarios were exercised in isolation.
+**Local authentication verification.** Chrome used the compiled backend and disposable MongoDB with third-party cookies blocked. Registration, session restoration, account isolation, logout and demo CRUD were checked locally. These results do not verify a hosted deployment.
 
 ### Accessibility and responsive design
 
@@ -145,9 +153,9 @@ The sidebar becomes a modal drawer at 960px and below. History rows stack on sma
 
 ## Limitations
 
-- The journal has no user accounts or private workspaces. The one-entry-per-date rule applies to everyone sharing the API.
+- Demo entries stay in the browser tab and cannot be transferred to an account.
 - **All entries** requests the latest 100 records by default. Search and sorting apply only to the returned records. There is no pagination.
-- Drafts live in memory. Leaving Today or reloading the page discards unsaved changes. Saving requires an API connection.
+- Drafts live in memory. Leaving Today or reloading the page discards unsaved changes. Saving account entries requires an API connection.
 
 ---
 

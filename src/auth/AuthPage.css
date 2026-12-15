@@ -1,0 +1,221 @@
+.auth-page,
+.session-check {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 60px);
+}
+.session-check {
+  display: flex;
+  justify-content: center;
+  color: var(--muted);
+  gap: 10px;
+}
+.session-check svg {
+  color: var(--accent);
+}
+.auth-shell {
+  width: min(100%, 1000px);
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow:
+    0 16px 64px #2523460a,
+    0 4px 12px #25234605;
+}
+.auth-intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(30px, 4vw, 54px);
+  background: var(--accent-bg);
+  overflow: hidden;
+}
+.auth-intro .brand {
+  color: var(--ink);
+}
+.auth-caption {
+  margin: auto 0;
+  padding: 60px 0 190px;
+}
+.auth-caption h2 {
+  font-size: clamp(36px, 3.6vw, 48px);
+  line-height: 1.09;
+  letter-spacing: -0.055em;
+}
+.auth-caption p {
+  color: #575370;
+  max-width: 320px;
+  font-size: 16px;
+  line-height: 1.65;
+  margin-top: 18px;
+}
+.auth-dawn {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: clamp(190px, 18vw, 240px);
+  object-fit: cover;
+  object-position: center;
+  mask-image: linear-gradient(transparent, #000 32%);
+}
+.auth-content {
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+  margin: auto;
+  padding: 54px clamp(32px, 4vw, 54px);
+  font-size: 14px;
+}
+.auth-content h1 {
+  font-size: clamp(26px, 2.7vw, 32px);
+  margin-bottom: 6px;
+}
+.auth-content form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 19px;
+  margin: 30px 0 18px;
+}
+.auth-content label {
+  display: block;
+  font-weight: 560;
+  color: var(--body);
+  margin-bottom: 7px;
+}
+.auth-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  padding: 0 5px 0 14px;
+  transition:
+    box-shadow var(--speed),
+    border-color var(--speed);
+}
+.auth-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+.auth-input:has([aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+.auth-input input {
+  border: none;
+  outline: none;
+  background: transparent;
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  height: 46px;
+  padding: 0;
+}
+.auth-input input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.auth-input + p,
+.auth-foot {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.auth-content .button {
+  width: 100%;
+  min-height: 46px;
+}
+.auth-content .primary {
+  margin-top: 4px;
+}
+.auth-switch,
+.auth-foot {
+  text-align: center;
+}
+.auth-switch a {
+  font-weight: 600;
+}
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+.auth-or {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 22px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.auth-content .lucide-play {
+  color: var(--accent);
+  width: 16px;
+}
+.auth-feedback {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-radius: var(--radius);
+  padding: 11px 12px;
+  font-size: 13px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.auth-feedback[role="status"] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+@media (max-width: 800px) {
+  .auth-shell {
+    display: block;
+    max-width: 470px;
+  }
+  .auth-caption {
+    display: none;
+  }
+  .auth-intro {
+    padding: 24px 28px;
+  }
+  .auth-intro .brand {
+    position: relative;
+    z-index: 1;
+  }
+  .auth-dawn {
+    height: 100%;
+    mask-image: linear-gradient(to right, transparent 28%, black 88%);
+  }
+  .auth-content {
+    padding: 30px 28px;
+  }
+  .auth-input input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .auth-page {
+    padding: 0;
+    background: var(--surface);
+    align-items: start;
+  }
+  .auth-shell {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+  }
+  .auth-content,
+  .auth-intro {
+    padding-inline: clamp(18px, 6vw, 28px);
+  }
+  .auth-content form {
+    margin-top: 24px;
+  }
+}

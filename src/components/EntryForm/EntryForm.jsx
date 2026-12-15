@@ -12,11 +12,7 @@ import {
   SquarePen,
   Sun,
 } from "lucide-react";
-import {
-  loadEntryByDate,
-  submitEntry,
-  updateEntry,
-} from "../../api/entriesApi";
+import { useAuth } from "../../hooks/useAuth";
 import { getTodayDate, parseLocalDate } from "../../utils/dates";
 import { levels } from "../../utils/entries";
 import PageHeader from "../shared/PageHeader";
@@ -60,6 +56,9 @@ function Field({ name, label, error, children, count }) {
 }
 
 function EntryForm({ entryToEdit }) {
+  const {
+    journal: { loadEntryByDate, submitEntry, updateEntry },
+  } = useAuth();
   const today = getTodayDate();
   const [draft, setDraft] = useState(() =>
     draftFor(entryToEdit?.date.slice(0, 10) ?? today, entryToEdit),
@@ -97,7 +96,7 @@ function EntryForm({ entryToEdit }) {
     return () => {
       ignore = true;
     };
-  }, [lookup]);
+  }, [lookup, loadEntryByDate]);
 
   useEffect(() => {
     function saveShortcut(event) {
