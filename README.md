@@ -61,6 +61,10 @@ This repository contains the browser application. The separate API owns the data
 
 [useAuth](src/hooks/useAuth.js) selects the [account API](src/api/entriesApi.js) or the [demo adapter](src/api/demo.js). The backend derives ownership from the session. Demo entries live under a dedicated `sessionStorage` key. Demo mode never sends journal requests or imports account data.
 
+The backend hashes passwords with salted Argon2id (19 MiB, two passes, one lane) and rate-limits login and registration. It stores the SHA-256 digest of a random 32-byte session token. The production cookie is host-only, Secure and HttpOnly with SameSite=None. Every lookup enforces the seven-day deadline. All writes must come from the configured Origin. Each entry operation uses the authenticated owner, and statistics match that owner before aggregation.
+
+React Context holds the verified identity and adapter in memory. Account tabs use BroadcastChannel to recheck sessions after a sign-in or sign-out. The route guard controls rendering. The API enforces authorization independently.
+
 ### API requests
 
 | Request | When the client uses it |
@@ -105,7 +109,7 @@ docs/                   Screenshots, diagram and redesign comparison
 
 ## Local setup
 
-Use Node.js 24 and npm. The frontend requires **no environment variables**. Local development and preview proxy `/api` to `http://127.0.0.1:3000`.
+Use Node.js 24 and npm. Local Vite requires **no environment variables**. Development and `npm run preview` proxy `/api` to `http://127.0.0.1:3000`.
 
 ```bash
 # From the frontend checkout containing the local branch
@@ -116,22 +120,30 @@ npm run dev
 
 Open the URL Vite prints, usually [localhost:5173](http://localhost:5173).
 
-For account access, run the backend at commit `4181dc8` on port 3000 with an isolated development `MONGODB_URI`. Set `FRONTEND_ORIGIN=http://localhost:5173` in the backend environment. Keep credentials out of frontend files. Use the same hostname and port when opening the frontend so the backend can validate Origin on writes.
+For account access, run the backend from the matching `feature/authentication` branch on port 3000 with an isolated development `MONGODB_URI`. Set `FRONTEND_ORIGIN=http://localhost:5173` in the backend environment. Keep credentials out of frontend files. Use the same hostname and port when opening the frontend so the backend can validate Origin on writes.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start Vite with hot reloading |
 | `npm run lint` | Check source files with ESLint |
+| `npm run typecheck` | Check JavaScript, JSX and routing config with TypeScript |
 | `npm test` | Run the built-in Node test runner |
 | `npm run build` | Bundle the frontend into `dist/` |
 | `npm run preview` | Serve the existing production build locally |
 
-[Vercel rewrites](vercel.json) forward `/api` to the backend before the SPA fallback. This keeps browser requests same-origin. Before rollout, verify that the backend supports authentication and the hosted proxy preserves Origin, Set-Cookie and private cache controls.
+### Same-origin routing
+
+[Vite](vite.config.js) proxies local requests. [Vercel configuration](vercel.ts) selects the destination at build time, before the SPA fallback. Only a production build selects the production API. On Vercel Preview, set `PREVIEW_API_ORIGIN` to the backend preview HTTPS origin, without a trailing slash. The build rejects missing values and hosts outside the configured project and team pattern.
+
+The matching backend Preview needs `PREVIEW_FRONTEND_ORIGIN` set to the exact frontend alias, plus `PREVIEW_MONGODB_URI` scoped to a disposable database. Use Vercel's branch-specific Preview settings. Keep protection enabled. A login redirect or HTML response from the upstream blocks verification. Check Cookie, Set-Cookie, Origin and private cache settings without recording their sensitive values.
+
+See the [release and rollback plan](https://github.com/tijana333/daily-work-backend/blob/feature/authentication/RELEASE.md) and [ten implementation questions](docs/authentication-interview.md).
 
 ## Testing
 
 | Scope | Coverage |
 | --- | --- |
+| [Proxy tests](test/proxy.test.js) | Environment routing, unsafe origins and SPA rewrite order |
 | [Authentication tests](test/auth.test.js) | Session checks, failed session verification, expired sessions and isolated demo storage |
 | [Six regression tests](test/entries.test.js) | Local dates, leap days, draft initialization, zero hours, input boundaries and monthly calculations |
 | Isolated browser checks | Create, read, edit, delete, validation, saving and saved feedback, conflicts, failed requests, retries, filtering, sorting and calendar navigation |
