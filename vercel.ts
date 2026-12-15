@@ -3,12 +3,12 @@ const production = "https://daily-work-backend.vercel.app";
 const preview = process.env.PREVIEW_API_ORIGIN ?? "";
 const isProduction = process.env.VERCEL_ENV === "production";
 
+const authenticationPreview =
+  "https://daily-work-git-feature-authentication-tijanas-projects-d3ef5493.vercel.app";
+
 if (
   !isProduction &&
-  (process.env.VERCEL_ENV !== "preview" ||
-    !/^https:\/\/daily-work-backend-[a-z0-9-]+-tijanas-projects-d3ef5493\.vercel\.app$/.test(
-      preview,
-    ))
+  (process.env.VERCEL_ENV !== "preview" || preview !== authenticationPreview)
 ) {
   throw new Error(
     "Set PREVIEW_API_ORIGIN to the isolated Daily Work backend preview origin.",

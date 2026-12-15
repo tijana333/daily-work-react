@@ -9,7 +9,7 @@ test("Vercel rewrites isolate Preview and keep the API ahead of the SPA fallback
     process.env = saved;
   });
   const preview =
-    "https://daily-work-backend-test-tijanas-projects-d3ef5493.vercel.app";
+    "https://daily-work-git-feature-authentication-tijanas-projects-d3ef5493.vercel.app";
   const production = "https://daily-work-backend.vercel.app";
   let n = 0;
   async function routes(environment, origin) {
@@ -20,6 +20,7 @@ test("Vercel rewrites isolate Preview and keep the API ahead of the SPA fallback
   for (const unsafe of [
     "",
     production,
+    preview.replace("authentication", "other"),
     preview + ".example.org",
     preview + "/other",
     "http://localhost",

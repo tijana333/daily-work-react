@@ -133,7 +133,7 @@ For account access, run the backend from the matching `feature/authentication` b
 
 ### Same-origin routing
 
-[Vite](vite.config.js) proxies local requests. [Vercel configuration](vercel.ts) selects the destination at build time, before the SPA fallback. Only a production build selects the production API. On Vercel Preview, set `PREVIEW_API_ORIGIN` to the backend preview HTTPS origin, without a trailing slash. The build rejects missing values and hosts outside the configured project and team pattern.
+[Vite](vite.config.js) proxies local requests. [Vercel configuration](vercel.ts) selects the destination at build time, before the SPA fallback. Only a production build selects the production API. On Vercel Preview, set `PREVIEW_API_ORIGIN` to `https://daily-work-git-feature-authentication-tijanas-projects-d3ef5493.vercel.app` for `feature/authentication` only. The backend Vercel project is named `daily-work`. The build rejects missing values and any other destination. For another branch, review and pin its isolated backend alias before enabling Preview.
 
 The matching backend Preview needs `PREVIEW_FRONTEND_ORIGIN` set to the exact frontend alias, plus `PREVIEW_MONGODB_URI` scoped to a disposable database. Use Vercel's branch-specific Preview settings. Keep protection enabled. A login redirect or HTML response from the upstream blocks verification. Check Cookie, Set-Cookie, Origin and private cache settings without recording their sensitive values.
 
