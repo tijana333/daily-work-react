@@ -1,340 +1,379 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Clock3,
+  LoaderCircle,
+  Minus,
+  Plus,
+  SquarePen,
+  Sun,
+} from "lucide-react";
+import {
+  loadEntryByDate,
   submitEntry,
   updateEntry,
-  loadEntryByDate,
 } from "../../api/entriesApi";
-import { getTodayDate } from "../../utils/dates";
+import { getTodayDate, parseLocalDate } from "../../utils/dates";
+import { levels } from "../../utils/entries";
+import PageHeader from "../shared/PageHeader";
+import Intensity from "../shared/Intensity";
+import WeekSummary from "./WeekSummary";
+import Reflection from "./Reflection";
+import { draftFor, limits, validate } from "./entry";
+import "./EntryForm.css";
 
-function EntryForm({ onEntryCreated, onEntryUpdated, entryToEdit }) {
-  const todayDate = getTodayDate();
-
-  // The form is mounted each time the "/" route opens, so an entry
-  // chosen with Edit is used directly as the initial state
-  const [date, setDate] = useState(entryToEdit?.date ?? todayDate);
-  const [hours, setHours] = useState(
-    entryToEdit ? String(entryToEdit.hours ?? "") : "",
+function Field({ name, label, error, children, count }) {
+  return (
+    <div className="field">
+      <div className="row-between">
+        <label htmlFor={name}>
+          {label}{" "}
+          {name === "note" ? (
+            <span className="optional">(optional)</span>
+          ) : (
+            <span aria-hidden="true" className="required">
+              *
+            </span>
+          )}
+        </label>
+        {limits[name] && (
+          <span
+            id={name + "-count"}
+            className={count > limits[name] ? "error-text" : "counter"}
+          >
+            {count} / {limits[name]}
+          </span>
+        )}
+      </div>
+      {children}
+      {error && (
+        <span className="error-text" role="alert" id={name + "-error"}>
+          {error}
+        </span>
+      )}
+    </div>
   );
-  const [challenge, setChallenge] = useState(entryToEdit?.challenge ?? "");
-  const [note, setNote] = useState(entryToEdit?.note ?? "");
-  const [intensity, setIntensity] = useState(entryToEdit?.intensity ?? 1);
+}
 
-  const [errors, setErrors] = useState({
-    date: "",
-    hours: "",
-    challenge: "",
-    note: "",
-  });
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-  const [serverError, setServerError] = useState("");
-  const [editingEntryId, setEditingEntryId] = useState(
-    entryToEdit?._id ?? null,
+function EntryForm({ entryToEdit }) {
+  const today = getTodayDate();
+  const [draft, setDraft] = useState(() =>
+    draftFor(entryToEdit?.date.slice(0, 10) ?? today, entryToEdit),
   );
+  const [lookup, setLookup] = useState(entryToEdit ? null : today);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState("");
+  const [revision, setRevision] = useState(0);
+  const form = useRef(null);
+  const busy = Boolean(lookup) || saving;
 
-  // The date of the latest lookup, so a slow response for a date
-  // the user already changed is ignored
-  const latestDateRef = useRef(entryToEdit?.date ?? null);
-
-  const fillForm = useCallback((entry) => {
-    setEditingEntryId(entry._id);
-    setDate(entry.date);
-    setHours(String(entry.hours ?? ""));
-    setChallenge(entry.challenge || "");
-    setNote(entry.note || "");
-    setIntensity(entry.intensity || 1);
-  }, []);
-
-  // Clears everything except the date
-  const clearEntryFields = useCallback(() => {
-    setEditingEntryId(null);
-    setHours("");
-    setChallenge("");
-    setNote("");
-    setIntensity(1);
-  }, []);
-
-  // If the date already has an entry, load it so saving updates it
-  // instead of failing with "Entry for this date already exists".
-  // clearIfMissing: clear the fields when the date has no entry
-  // (used when the form was showing another day's entry).
-  const loadEntryForDate = useCallback(
-    async (selectedDate, clearIfMissing) => {
-      latestDateRef.current = selectedDate;
-      try {
-        const response = await loadEntryByDate(selectedDate);
-        if (latestDateRef.current !== selectedDate) return;
-
-        const entry = response.ok ? response.data?.data?.[0] : null;
-        if (entry) {
-          fillForm(entry);
-        } else if (clearIfMissing) {
-          clearEntryFields();
-        }
-      } catch {
-        // If the lookup fails the form still works; saving reports errors
-      }
-    },
-    [fillForm, clearEntryFields],
-  );
-
-  // Without an entry to edit, check whether today already has one
   useEffect(() => {
-    if (!entryToEdit) {
-      loadEntryForDate(getTodayDate(), false);
-    }
-  }, [entryToEdit, loadEntryForDate]);
+    if (!lookup) return;
+    let ignore = false;
 
-  function validate() {
-    const newErrors = {
-      date: "",
-      hours: "",
-      challenge: "",
-      note: "",
-    };
-
-    const hoursNumber = Number(hours);
-
-    if (!hours) {
-      newErrors.hours = "Hours are required.";
-    } else if (Number.isNaN(hoursNumber)) {
-      newErrors.hours = "Hours must be a number.";
-    } else if (hoursNumber < 0 || hoursNumber > 24) {
-      newErrors.hours = "Hours must be between 0 and 24.";
-    }
-
-    if (!date) {
-      newErrors.date = "Date is required.";
-    } else {
-      if (date > getTodayDate()) {
-        newErrors.date = "Date cannot be in the future.";
+    async function checkDate() {
+      try {
+        const response = await loadEntryByDate(lookup);
+        if (!response.ok) throw new Error();
+        const entry = response.data?.data?.[0];
+        if (!ignore && entry) setDraft(draftFor(lookup, entry));
+      } catch {
+        if (!ignore)
+          setErrors({
+            lookup:
+              "Couldn’t check for an existing entry. You can still try saving.",
+          });
+      } finally {
+        if (!ignore) setLookup(null);
       }
     }
 
-    if (!challenge.trim()) {
-      newErrors.challenge = "Challenge is required.";
-    } else if (challenge.trim().length > 100) {
-      newErrors.challenge = "Challenge must be 100 characters or less.";
-    }
+    checkDate();
+    return () => {
+      ignore = true;
+    };
+  }, [lookup]);
 
-    if (note.trim().length > 500) {
-      newErrors.note = "Note must be 500 characters or less.";
+  useEffect(() => {
+    function saveShortcut(event) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key === "Enter" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        event.preventDefault();
+        form.current.requestSubmit();
+      }
     }
+    window.addEventListener("keydown", saveShortcut);
+    return () => window.removeEventListener("keydown", saveShortcut);
+  }, []);
 
-    return newErrors;
+  function change(name, value) {
+    setSuccess("");
+    if (name === "date") {
+      // Never let an old entry ID travel to a different date, even if lookup fails.
+      setDraft(draft.id ? draftFor(value) : { ...draft, date: value });
+      setErrors({});
+      setLookup(value && value <= today ? value : null);
+    } else {
+      setDraft({ ...draft, [name]: value });
+      setErrors({ ...errors, [name]: "", server: "" });
+    }
   }
 
-  function resetForm() {
-    setDate(todayDate);
-    setHours("");
-    setChallenge("");
-    setNote("");
-    setIntensity(1);
-    setEditingEntryId(null);
-
-    setErrors({
-      date: "",
-      hours: "",
-      challenge: "",
-      note: "",
-    });
+  function inputProps(name) {
+    return {
+      id: name,
+      name,
+      value: draft[name],
+      required: name !== "note",
+      disabled: saving || (name !== "date" && Boolean(lookup)),
+      onChange: (event) => change(name, event.target.value),
+      "aria-invalid": Boolean(errors[name]),
+      "aria-describedby": errors[name]
+        ? name + "-error"
+        : limits[name]
+          ? name + "-count"
+          : undefined,
+    };
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  function adjustHours(delta) {
+    const value = Number(draft.hours);
+    const next =
+      delta > 0 ? Math.floor(value * 2) + 1 : Math.ceil(value * 2) - 1;
+    change("hours", String(Math.max(0, Math.min(24, next / 2))));
+  }
 
-    setSuccessMessage("");
-    setServerError("");
-
-    const validationErrors = validate();
-
-    if (Object.values(validationErrors).some((error) => error !== "")) {
-      setErrors(validationErrors);
+  async function save(event) {
+    event.preventDefault();
+    if (busy) return;
+    setSuccess("");
+    const invalid = validate(draft, today);
+    setErrors(invalid);
+    const first = Object.keys(invalid)[0];
+    if (first) {
+      form.current.elements.namedItem(first).focus();
       return;
     }
 
     const entry = {
-      date,
-      hours: Number(hours),
-      challenge: challenge.trim(),
-      note: note.trim(),
-      intensity,
+      date: draft.date,
+      hours: Number(draft.hours),
+      intensity: draft.intensity,
+      challenge: draft.challenge.trim(),
+      note: draft.note.trim(),
     };
-
+    setSaving(true);
     try {
-      setIsLoading(true);
-
-      const response = editingEntryId
-        ? await updateEntry(editingEntryId, entry)
+      const response = draft.id
+        ? await updateEntry(draft.id, entry)
         : await submitEntry(entry);
-
-      if (response.status === 201 || response.status === 200) {
-        setSuccessMessage(
-          editingEntryId
-            ? "Entry updated successfully!"
-            : "Entry created successfully!",
-        );
-
-        resetForm();
-        // Today may now have an entry, so load it (Update Entry mode)
-        loadEntryForDate(todayDate, false);
-
-        if (editingEntryId) {
-          onEntryUpdated?.();
-        } else {
-          onEntryCreated?.();
-        }
-      } else if (response.status === 409) {
-        setServerError("Entry for this date already exists");
-      } else {
-        setServerError("Something went wrong. Please try again.");
-      }
+      if (response.status === 409) {
+        setErrors({
+          server:
+            "An entry already exists for this date. Open it in Entries to edit it.",
+        });
+      } else if (response.status === 200 || response.status === 201) {
+        const saved = draft.id ? "Entry updated" : "Entry saved";
+        const day = parseLocalDate(draft.date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        });
+        setSuccess(draft.date === today ? saved : saved + " for " + day);
+        setRevision((value) => value + 1);
+        setDraft(draftFor(today));
+        setLookup(today);
+      } else throw new Error();
     } catch {
-      setServerError("Failed to save entry");
+      setErrors({
+        server:
+          "Couldn’t save your entry. Check your connection and try again.",
+      });
     } finally {
-      setIsLoading(false);
+      setSaving(false);
     }
   }
 
+  function insertPrompt(prompt) {
+    change("note", (draft.note ? draft.note + "\n" : "") + prompt + " ");
+    form.current.elements.note.focus();
+  }
+
   return (
-    <form id="entry-form" onSubmit={handleSubmit}>
-      <div className="form-group">
-        <label>
-          Date <span className="required">*</span>
-        </label>
-        <input
-          type="date"
-          value={date}
-          max={todayDate}
-          onChange={(e) => {
-            const value = e.target.value;
-            setDate(value);
-            setErrors((prev) => ({ ...prev, date: "" }));
-            setSuccessMessage("");
-            setServerError("");
-            if (value) loadEntryForDate(value, editingEntryId !== null);
-          }}
-        />
-        {errors.date && <span className="catch-error show">{errors.date}</span>}
+    <>
+      <PageHeader
+        title="Today"
+        description="Log your work and reflect on your day."
+      >
+        <time className="today-date with-icon" dateTime={today}>
+          <Sun />
+          {parseLocalDate(today).toLocaleDateString("en-US", {
+            dateStyle: "full",
+          })}
+        </time>
+      </PageHeader>
+      <div className="today-layout">
+        <form
+          ref={form}
+          onSubmit={save}
+          className="entry-form panel"
+          noValidate
+        >
+          <div className="form-heading row-between">
+            <h2 className="with-icon">
+              <SquarePen />
+              {draft.id ? "Edit entry" : "Daily entry"}
+            </h2>
+            <span className="form-state with-icon" role="status">
+              {lookup && (
+                <>
+                  <LoaderCircle className="spinner" /> Checking date…
+                </>
+              )}
+            </span>
+          </div>
+          {errors.lookup && (
+            <p role="alert" className="error-text">
+              {errors.lookup}
+            </p>
+          )}
+
+          <div className="form-row">
+            <Field name="date" label="Date" error={errors.date}>
+              <div className="control-wrap date-wrap">
+                <CalendarDays />
+                <input {...inputProps("date")} type="date" max={today} />
+                <ChevronDown />
+              </div>
+            </Field>
+            <Field name="hours" label="Hours worked" error={errors.hours}>
+              <div className="control-wrap hours-wrap">
+                <Clock3 />
+                <input
+                  {...inputProps("hours")}
+                  type="number"
+                  placeholder="0.0"
+                  min="0"
+                  max="24"
+                  step="0.5"
+                  inputMode="decimal"
+                />
+                <div className="steppers">
+                  <button
+                    type="button"
+                    aria-label="Subtract half an hour"
+                    disabled={busy || Number(draft.hours) <= 0}
+                    onClick={() => adjustHours(-1)}
+                  >
+                    <Minus />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Add half an hour"
+                    disabled={busy || Number(draft.hours) >= 24}
+                    onClick={() => adjustHours(1)}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+              </div>
+            </Field>
+          </div>
+
+          <fieldset disabled={busy}>
+            <legend>
+              Intensity{" "}
+              <span className="level-current">
+                {levels[draft.intensity - 1]}
+              </span>
+            </legend>
+            <div className="level-picker">
+              {levels.map((label, i) => (
+                <label key={label}>
+                  <input
+                    type="radio"
+                    className="sr-only"
+                    name="intensity"
+                    value={i + 1}
+                    aria-label={label + ", level " + (i + 1)}
+                    checked={draft.intensity === i + 1}
+                    onChange={() => change("intensity", i + 1)}
+                  />
+                  <Intensity level={i + 1} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <Field
+            name="challenge"
+            label="Today’s challenge"
+            count={draft.challenge.trim().length}
+            error={errors.challenge}
+          >
+            <input
+              {...inputProps("challenge")}
+              type="text"
+              placeholder="What was your main challenge?"
+            />
+          </Field>
+          <Field
+            name="note"
+            label="Personal note"
+            count={draft.note.trim().length}
+            error={errors.note}
+          >
+            <textarea
+              {...inputProps("note")}
+              rows="3"
+              placeholder="Add thoughts, wins, or anything worth remembering…"
+            />
+          </Field>
+          {errors.server && (
+            <p className="save-error" role="alert">
+              <CircleAlert />
+              {errors.server}
+            </p>
+          )}
+          <div className="form-footer row-between">
+            {success ? (
+              <span className="form-state with-icon" role="status">
+                <CircleCheck />
+                {success}
+              </span>
+            ) : (
+              <span className="save-hint">
+                <kbd>Ctrl</kbd> <kbd>Enter</kbd> to save
+              </span>
+            )}
+            <button className="button primary" disabled={busy} type="submit">
+              {saving ? <LoaderCircle className="spinner" /> : <Check />}
+              {saving
+                ? draft.id
+                  ? "Updating…"
+                  : "Saving…"
+                : draft.id
+                  ? "Update entry"
+                  : "Save entry"}
+            </button>
+          </div>
+        </form>
+        <aside
+          className="today-aside"
+          aria-label="Weekly progress and reflection"
+        >
+          <WeekSummary today={today} revision={revision} />
+          <Reflection onInsert={insertPrompt} disabled={busy} />
+        </aside>
       </div>
-
-      <div className="form-group">
-        <label>
-          Hours worked <span className="required">*</span>
-        </label>
-        <input
-          type="number"
-          min="0"
-          max="24"
-          step="0.5"
-          value={hours}
-          onChange={(e) => {
-            const value = e.target.value;
-
-            if (Number(value) < 0) return;
-
-            setHours(value);
-            setErrors((prev) => ({ ...prev, hours: "" }));
-          }}
-        />
-        {errors.hours && (
-          <span className="catch-error show">{errors.hours}</span>
-        )}
-      </div>
-
-      <div className="form-group">
-        <label>Intensity</label>
-
-        <div className="buttons">
-          <button
-            type="button"
-            className={`intensity-button ${intensity === 1 ? "active" : ""}`}
-            onClick={() => setIntensity(1)}>
-            <span className="tab-number">1</span>
-            <span className="tab-text">Light</span>
-          </button>
-
-          <button
-            type="button"
-            className={`intensity-button ${intensity === 2 ? "active" : ""}`}
-            onClick={() => setIntensity(2)}>
-            <span className="tab-number">2</span>
-            <span className="tab-text">Easy</span>
-          </button>
-
-          <button
-            type="button"
-            className={`intensity-button ${intensity === 3 ? "active" : ""}`}
-            onClick={() => setIntensity(3)}>
-            <span className="tab-number">3</span>
-            <span className="tab-text">Moderate</span>
-          </button>
-
-          <button
-            type="button"
-            className={`intensity-button ${intensity === 4 ? "active" : ""}`}
-            onClick={() => setIntensity(4)}>
-            <span className="tab-number">4</span>
-            <span className="tab-text">Intense</span>
-          </button>
-
-          <button
-            type="button"
-            className={`intensity-button ${intensity === 5 ? "active" : ""}`}
-            onClick={() => setIntensity(5)}>
-            <span className="tab-number">5</span>
-            <span className="tab-text">Maximum</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="form-group">
-        <label>
-          Today's challenge <span className="required">*</span>
-        </label>
-        <input
-          type="text"
-          value={challenge}
-          onChange={(e) => {
-            setChallenge(e.target.value);
-            setErrors((prev) => ({ ...prev, challenge: "" }));
-          }}
-        />
-        {errors.challenge && (
-          <span className="catch-error show">{errors.challenge}</span>
-        )}
-      </div>
-
-      <div className="form-group">
-        <label>Personal note</label>
-        <textarea
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-            setErrors((prev) => ({ ...prev, note: "" }));
-          }}
-        />
-        {errors.note && <span className="catch-error show">{errors.note}</span>}
-      </div>
-
-      <div className="form-group">
-        <button type="submit" className="button-form" disabled={isLoading}>
-          <span>
-            {isLoading
-              ? editingEntryId
-                ? "Updating..."
-                : "Saving..."
-              : editingEntryId
-                ? "Update Entry"
-                : "Save Entry"}
-          </span>
-        </button>
-      </div>
-
-      {successMessage && <div id="success-message">{successMessage}</div>}
-      {serverError && <div id="server-error">{serverError}</div>}
-    </form>
+    </>
   );
 }
 
