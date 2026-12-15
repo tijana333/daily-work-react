@@ -20,7 +20,9 @@ Daily Work is a React application for tracking daily productivity: how many hour
 - **Validation:** required fields, hours between 0 and 24, no future dates, length limits
 - **Monthly heatmap:** each day colored by intensity, with a tooltip and month navigation
 - **Statistics:** total hours, days logged and average intensity for the month
-- **Entries list:** this month or all entries, newest first
+- **Entries list** with month and all-time filters, text search, newest-first and oldest-first ordering, and sorting by hours or intensity
+- **This week** with Monday–Sunday totals and an optional reflection prompt
+- **Keyboard shortcuts** with Alt + 1 / 2 / 3 for page navigation and Ctrl or Command + Enter to save
 - **Entry details modal:** view, edit or delete an entry
 - Loading, empty and error states
 - Responsive design
@@ -28,6 +30,8 @@ Daily Work is a React application for tracking daily productivity: how many hour
 ---
 
 ## 📸 Screenshots
+
+Open [the comparison gallery](docs/review.html) locally to compare all three pages on desktop, tablet and mobile. The gallery includes separate screenshots of the populated interface from isolated browser tests.
 
 | Log today's work | Entries |
 | --- | --- |
@@ -37,11 +41,12 @@ Daily Work is a React application for tracking daily productivity: how many hour
 
 ## 🛠️ Tech Stack
 
-- **React 19** (hooks: `useState`, `useEffect`, `useCallback`, `useRef`)
+- **React 19** with hooks
 - **React Router 7** for the Today / Overview / Entries pages
 - **Vite** for development and builds
 - **ESLint** with the React Hooks rules
-- **CSS** (flexbox, grid, media queries)
+- **CSS** with shared design tokens and page stylesheets
+- **Inter** from Fontsource and **Lucide** icons
 - **REST API** backend, deployed on **Vercel**
 
 ---
@@ -65,6 +70,7 @@ Then open the address Vite prints (usually http://localhost:5173).
 | `npm run build` | Build for production into `dist/` |
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the Node regression tests |
 
 ---
 
@@ -73,17 +79,21 @@ Then open the address Vite prints (usually http://localhost:5173).
 ```
 src/
 ├── main.jsx                 # Renders the app inside BrowserRouter
-├── App.jsx                  # Routes, tabs and shared state (selected / edited entry)
-├── index.css                # All styles
+├── App.jsx                  # Routes and the selected entry for editing
+├── index.css                # Shared styles and design tokens
 ├── api/
 │   └── entriesApi.js        # All requests to the backend
+├── hooks/useEntries.js      # Loading, error recovery and stale responses
 ├── components/
+│   ├── Workspace/           # Navigation, shortcuts and mobile drawer
+│   ├── shared/              # Dialog, page header, intensity and load error
 │   ├── EntryForm/           # "Today" page: create and update entries
 │   ├── Heatmap/             # "Overview" page: heatmap and monthly stats
 │   ├── EntriesList/         # "Entries" page: list with This Month / All Entries
 │   ├── EntryCard/           # One entry in the list
 │   └── EntryModal/          # Entry details with Edit and Delete
 └── utils/
+    ├── entries.js           # Intensity levels and summary calculations
     └── dates.js             # Local date helpers (avoid UTC date shifts)
 ```
 
