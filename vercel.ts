@@ -1,5 +1,4 @@
 // Vercel evaluates this at build time. Never default a preview to production.
-const production = "https://daily-work-backend.vercel.app";
 const preview = process.env.PREVIEW_API_ORIGIN ?? "";
 const isProduction = process.env.VERCEL_ENV === "production";
 
@@ -15,10 +14,18 @@ if (
   );
 }
 
-const api = isProduction ? production : preview;
+// Keep both complete destinations visible to Vercel's configuration validator.
 export const config = {
   rewrites: [
-    { source: "/api/:path*", destination: api + "/api/:path*" },
+    isProduction
+      ? {
+          source: "/api/:path*",
+          destination: "https://daily-work-backend.vercel.app/api/:path*",
+        }
+      : {
+          source: "/api/:path*",
+          destination: "https://daily-work-git-feature-authentication-tijanas-projects-d3ef5493.vercel.app/api/:path*",
+        },
     { source: "/(.*)", destination: "/index.html" },
   ],
 };
