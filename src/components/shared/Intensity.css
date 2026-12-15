@@ -1,0 +1,36 @@
+.intensity,
+.intensity-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.intensity {
+  font-size: 13px;
+  font-weight: 500;
+}
+.intensity-bars {
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+}
+.intensity-bars span {
+  width: 4px;
+  height: 32%;
+  background: #e0e1ec;
+  border-radius: 2px;
+}
+.intensity-bars span:nth-child(2) {
+  height: 49%;
+}
+.intensity-bars span:nth-child(3) {
+  height: 66%;
+}
+.intensity-bars span:nth-child(4) {
+  height: 83%;
+}
+.intensity-bars span:last-child {
+  height: 100%;
+}
+.intensity-bars .filled {
+  background: var(--accent);
+}

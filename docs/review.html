@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Work · Design review</title>
+  <style>
+    * { box-sizing: border-box }
+    body { font: 15px/1.5 system-ui, sans-serif; color:#202132; background:#f7f8fb; margin:0 }
+    main { max-width:1740px; margin:auto; padding:32px clamp(18px,4vw,72px) 60px }
+    h1 { display:flex; align-items:center; gap:12px; font-size:26px; letter-spacing:-.04em; margin:0 }
+    p { color:#575a70; max-width:82ch; margin:10px 0 20px }
+    h2 { font-size:20px; margin:0; letter-spacing:-.03em }
+    header, .controls, .choices, .caption { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between }
+    header { margin-bottom:24px }
+    header span { color:#5c45c8; font-weight:600 }
+    .controls { border-block:1px solid #dddfea; padding:16px 0; margin:22px 0 }
+    .choices { background:#eaeaf1; padding:4px; border-radius:10px; gap:2px }
+    button, select { color:inherit; font:inherit; font-weight:550; font-size:14px; border:0; border-radius:7px; cursor:pointer; padding:9px 16px; background:transparent }
+    select { background:white; border:1px solid #dddfea }
+    button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #20203316; color:#553bc6 }
+    :focus-visible { outline:3px solid #664aea; outline-offset:2px }
+    figure { margin:0; min-width:0 }
+    figcaption { margin-bottom:10px; font-weight:600 }
+    .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start; margin:auto }
+    .pair.mobile { max-width:840px }
+    .pair.tablet { max-width:1300px }
+    figure img { width:100%; display:block; box-shadow:0 3px 14px #14172c0b; border-radius:10px; border:1px solid #dddfea }
+    figure a { display:block; cursor:zoom-in }
+    section, details { border-top:1px solid #dddfea; margin-top:36px; padding-top:21px }
+    summary { font-weight:600; cursor:pointer }
+    .evidence { display:grid; grid-template-columns:repeat(3,1fr); gap:22px }
+    .caption { margin-bottom:18px }
+    .caption span { font-size:13px; color:#575a70 }
+    a { color:#5639be }
+    @media(max-width:760px){
+      .pair,.evidence { grid-template-columns:1fr }
+      button { padding:9px 12px }
+      .choices,select { width:100% }
+      button { flex:auto }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><img src="../public/favicon.svg" width="32" alt="">Daily Work</h1>
+    <span>Design review · December 15, 2026</span>
+  </header>
+  <h2>Before and after</h2>
+  <p>Compare the same routes and dates in Chrome. The live service returned no entries for these captures. Select a screenshot to open it at full resolution.</p>
+  <div class="controls">
+    <div class="choices" role="group" aria-label="Page">
+      <button aria-pressed="true">Today</button>
+      <button aria-pressed="false">Overview</button>
+      <button aria-pressed="false">Entries</button>
+    </div>
+    <select aria-label="Viewport">
+      <option value="desktop">Desktop · 1440 × 900</option>
+      <option value="tablet">Tablet · 820 × 1180</option>
+      <option value="mobile">Mobile · 390 × 844</option>
+    </select>
+  </div>
+  <div class="caption" aria-live="polite"><h2 id="page">Today</h2><span>Full-page captures</span></div>
+  <div class="pair">
+    <figure><figcaption>Before</figcaption><a href="screenshots/before/desktop/today.png"><img src="screenshots/before/desktop/today.png" alt="Today before redesign"></a></figure>
+    <figure><figcaption>After</figcaption><a href="screenshots/today.png"><img src="screenshots/today.png" alt="Today after redesign"></a></figure>
+  </div>
+  <section>
+    <h2>Populated views from browser testing</h2>
+    <p>These separate captures show entries created through the form in an isolated browser test. All writes stayed in memory. The app ships without sample records.</p>
+    <div class="evidence">
+      <figure><figcaption>Saved entry</figcaption><a href="screenshots/states/today.png"><img loading="lazy" src="screenshots/states/today.png" alt="Saved entry"></a></figure>
+      <figure><figcaption>Activity tooltip</figcaption><a href="screenshots/states/overview.png"><img loading="lazy" src="screenshots/states/overview.png" alt="Activity tooltip"></a></figure>
+      <figure><figcaption>All entries</figcaption><a href="screenshots/states/entries.png"><img loading="lazy" src="screenshots/states/entries.png" alt="All entries"></a></figure>
+      <figure><figcaption>Entry details</figcaption><a href="screenshots/states/details.png"><img loading="lazy" src="screenshots/states/details.png" alt="Entry details"></a></figure>
+      <figure><figcaption>Mobile history</figcaption><a href="screenshots/states/entries-mobile.png"><img loading="lazy" src="screenshots/states/entries-mobile.png" alt="Mobile history"></a></figure>
+      <figure><figcaption>Navigation drawer</figcaption><a href="screenshots/states/drawer.png"><img loading="lazy" src="screenshots/states/drawer.png" alt="Navigation drawer"></a></figure>
+    </div>
+  </section>
+  <details>
+    <summary>Design and verification notes</summary>
+    <p>The sidebar keeps the three routes within reach. On smaller screens a modal drawer frees up space for the form and calendar. Inter is bundled locally, and the violet intensity bars repeat in the form, list and detail view.</p>
+    <p>The summary uses a Monday-to-Sunday week. Monthly activity retains local calendar dates, total hours, logged days and the one-decimal intensity average. Entries defaults to newest first and searches within the selected range.</p>
+    <p>The existing REST client, routes and deployment files are unchanged. Shared CSS variables define the palette, type, spacing and focus treatments. Page components own their styles. A shared React hook ignores stale responses and handles retries.</p>
+    <p>Verification covered all three routes across 20 widths from 320 to 1440 pixels, including keyboard, touch emulation, reduced motion, validation, sorting, filtering, errors, stale requests, date lookup, year rollover and CRUD flows. Chrome and axe checks used the local production build. The live API was only used for reads. Production persistence was not tested.</p>
+    <p>The <a href="../src/assets/dawn.webp">weekly landscape</a> was generated with the built-in image tool and packaged as WebP. The final prompt follows.</p>
+    <blockquote>Create a very wide 3:1 panoramic landscape illustration for a small editorial banner. Full bleed. A tranquil, meandering silver lake between receding layers of violet mountains, pale cream sun in a hazy apricot and lavender dawn sky just right of center, a few tiny birds, and dark indigo firs framing the edges. Minimal Japanese woodblock-inspired screen print with clean silhouettes, artful negative space and soft paper grain. Keep the sun and horizon near the vertical middle for wide cropping. No text, people, frames, UI or logos.</blockquote>
+  </details>
+</main>
+<script>
+  const buttons = document.querySelectorAll("button")
+  const viewport = document.querySelector("select")
+  const pair = document.querySelector(".pair")
+  function choose(button) {
+    for (const item of buttons) item.setAttribute("aria-pressed", String(item === button))
+    const page = button.textContent
+    document.getElementById("page").textContent = page
+    const device = viewport.value
+    pair.className = "pair " + device
+    const dirs = ["before/" + device + "/", device === "desktop" ? "" : device + "/"]
+    pair.querySelectorAll("a").forEach((link, index) => {
+      const src = "screenshots/" + dirs[index] + page.toLowerCase() + ".png"
+      link.href = src
+      link.firstElementChild.src = src
+      link.firstElementChild.alt = page + (index ? " after" : " before") + " redesign on " + device
+    })
+  }
+  for (const button of buttons) button.addEventListener("click", () => choose(button))
+  viewport.addEventListener("change", () => choose(document.querySelector('[aria-pressed="true"]')))
+</script>
+</body>
+</html>

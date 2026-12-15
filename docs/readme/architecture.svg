@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 200" role="img" aria-labelledby="title desc">
+  <title id="title">How Daily Work saves an entry</title>
+  <desc id="desc">React sends JSON over HTTPS to Next.js route handlers, which validate writes with Zod and use Mongoose to read and write MongoDB.</desc>
+  <rect width="940" height="200" rx="16" fill="#191a26"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <g fill="#2a2b3c" stroke="#46485e">
+      <rect x="24" y="24" width="226" height="152" rx="12"/>
+      <rect x="357" y="24" width="226" height="152" rx="12"/>
+      <rect x="690" y="24" width="226" height="152" rx="12"/>
+    </g>
+    <g fill="none" stroke="#c3b6ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+      <rect x="122" y="44" width="30" height="22" rx="3"/>
+      <path d="M122 51h30m-21 0v15m131 38h83m-6-6 6 6-6 6m-71 0-6-6 6-6M595 104h83m-6-6 6 6-6 6m-71 0-6-6 6-6"/>
+      <path d="m461 46-9 9 9 9m18-18 9 9-9 9m-6-21-6 24"/>
+      <ellipse cx="803" cy="46" rx="14" ry="5"/>
+      <path d="M789 46v18a14 5 0 0 0 28 0V46m-28 9a14 5 0 0 0 28 0"/>
+    </g>
+    <g fill="#c3b6ff" font-weight="600" font-size="14">
+      <text x="303" y="88">HTTPS</text><text x="636" y="88">Mongoose</text>
+    </g>
+    <g fill="#fff" font-weight="600" font-size="20">
+      <text x="137" y="99">React client</text><text x="470" y="99">Next.js API</text><text x="803" y="99">MongoDB</text>
+    </g>
+    <g fill="#d7d8e6" font-size="16">
+      <text x="137" y="128">Form and views</text><text x="137" y="150">Fetch client</text>
+      <text x="470" y="128">Route handlers</text><text x="470" y="150">Zod validation</text>
+      <text x="803" y="128">Entry documents</text><text x="803" y="150">Unique date index</text>
+    </g>
+  </g>
+</svg>
