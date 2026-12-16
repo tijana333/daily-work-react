@@ -1,3 +1,5 @@
+import Profile from "../../auth/Profile";
+import { useAuth } from "../../hooks/useAuth";
 import { useEffect, useState, useRef } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -29,6 +31,13 @@ function Brand() {
 }
 
 function Workspace({ children }) {
+  const { notice, mode } = useAuth();
+  const [showNotice, setShowNotice] = useState(Boolean(notice));
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setShowNotice(false), 2400);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const main = useRef(null);
@@ -115,6 +124,7 @@ function Workspace({ children }) {
           <CircleHelp />
           <span>Help &amp; tips</span>
         </button>
+        <Profile />
       </div>
     </>
   );
@@ -127,6 +137,7 @@ function Workspace({ children }) {
       <aside className="sidebar">{menu}</aside>
       <header className="mobile-header">
         <Brand />
+        {mode === "demo" && <span className="demo-label">Demo</span>}
         <button
           className="icon-button"
           onClick={() => setPanel("menu")}
@@ -190,7 +201,12 @@ function Workspace({ children }) {
           </div>
         </Dialog>
       )}
-      <main id="main" tabIndex="-1" ref={main}>
+      <main id="main" tabIndex={-1} ref={main}>
+        {showNotice && (
+          <div className="session-notice" role="status">
+            {notice}
+          </div>
+        )}
         {children}
       </main>
     </div>

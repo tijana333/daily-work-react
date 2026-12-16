@@ -1,7 +1,13 @@
 import { useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
 
-export default function Dialog({ title, children, onClose, busy, drawer }) {
+export default function Dialog({
+  title,
+  children,
+  onClose,
+  busy = false,
+  drawer = false,
+}) {
   const ref = useRef(null);
 
   useLayoutEffect(() => {

@@ -12,6 +12,7 @@ export function draftFor(date, entry) {
 }
 
 export function validate(draft, today) {
+  /** @type {Record<string, string>} */
   const errors = {};
   if (!draft.date) errors.date = "Choose a date.";
   else if (draft.date > today) errors.date = "Choose today or an earlier date.";

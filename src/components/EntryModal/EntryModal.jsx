@@ -6,7 +6,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { deleteEntry } from "../../api/entriesApi";
+import { useAuth } from "../../hooks/useAuth";
 import { parseLocalDate } from "../../utils/dates";
 import Dialog from "../shared/Dialog";
 import Intensity from "../shared/Intensity";
@@ -19,6 +19,9 @@ export default function EntryModal({
   onEdit,
   onDelete,
 }) {
+  const {
+    journal: { deleteEntry },
+  } = useAuth();
   const [deleting, setDeleting] = useState(confirm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);

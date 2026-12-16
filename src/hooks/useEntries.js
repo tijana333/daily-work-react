@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
-import { loadEntries } from "../api/entriesApi";
+import { useAuth } from "./useAuth";
 
+/** @param {{month?:number,year?:number,includePrevious?:boolean,revision?:number}} [filters] */
 export function useEntries({
   month,
   year,
   includePrevious = false,
   revision = 0,
 } = {}) {
+  const {
+    journal: { loadEntries },
+  } = useAuth();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
   const key = [month, year, includePrevious, revision, attempt].join("/");
@@ -41,7 +45,7 @@ export function useEntries({
     return () => {
       ignore = true;
     };
-  }, [key, month, year, includePrevious]);
+  }, [loadEntries, key, month, year, includePrevious]);
 
   return {
     ...(result?.key === key ? result : { entries: [], status: "loading" }),
