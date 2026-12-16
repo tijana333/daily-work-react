@@ -24,7 +24,7 @@ export const config = {
         }
       : {
           source: "/api/:path*",
-          destination: "https://daily-work-git-feature-authentication-tijanas-projects-d3ef5493.vercel.app/api/:path*",
+          destination: "/api/preview?dwPath=:path*",
         },
     { source: "/(.*)", destination: "/index.html" },
   ],

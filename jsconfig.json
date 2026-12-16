@@ -10,5 +10,5 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "vercel.ts", "vite.config.js"]
+  "include": ["api", "src", "vercel.ts", "vite.config.js"]
 }

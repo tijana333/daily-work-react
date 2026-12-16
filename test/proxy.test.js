@@ -28,7 +28,7 @@ test("Vercel rewrites isolate Preview and keep the API ahead of the SPA fallback
     await assert.rejects(routes("preview", unsafe), /PREVIEW_API_ORIGIN/);
   await assert.rejects(routes("unknown", preview), /PREVIEW_API_ORIGIN/);
   assert.deepEqual(await routes("preview", preview), [
-    { source: "/api/:path*", destination: preview + "/api/:path*" },
+    { source: "/api/:path*", destination: "/api/preview?dwPath=:path*" },
     { source: "/(.*)", destination: "/index.html" },
   ]);
   assert.equal(
