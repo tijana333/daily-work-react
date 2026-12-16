@@ -60,6 +60,13 @@ export default {
         cache: "no-store",
         signal: AbortSignal.timeout(16000),
       });
+      // The API intentionally returns an empty body for denied preflights.
+      if (request.method === "OPTIONS" && response.status === 403) {
+        return new Response(null, {
+          status: 403,
+          headers: { "cache-control": "private, no-store" },
+        });
+      }
       if (
         response.status !== 204 &&
         !response.headers.get("content-type")?.startsWith("application/json")
