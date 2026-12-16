@@ -113,14 +113,13 @@ Use Node.js 24 and npm. Local Vite requires **no environment variables**. Develo
 
 ```bash
 # From the frontend checkout containing the local branch
-git switch feature/authentication
 npm ci
 npm run dev
 ```
 
 Open the URL Vite prints, usually [localhost:5173](http://localhost:5173).
 
-For account access, run the backend from the matching `feature/authentication` branch on port 3000 with an isolated development `MONGODB_URI`. Set `FRONTEND_ORIGIN=http://localhost:5173` in the backend environment. Keep credentials out of frontend files. Use the same hostname and port when opening the frontend so the backend can validate Origin on writes.
+For account access, run the backend from `main` on port 3000 with an isolated development `MONGODB_URI`. Set `FRONTEND_ORIGIN=http://localhost:5173` in the backend environment. Keep credentials out of frontend files. Use the same hostname and port when opening the frontend so the backend can validate Origin on writes.
 
 | Command | Purpose |
 | --- | --- |
@@ -135,11 +134,11 @@ For account access, run the backend from the matching `feature/authentication` b
 
 [Vite](vite.config.js) proxies local requests. [Vercel configuration](vercel.ts) selects the destination at build time, before the SPA fallback. Only a production build selects the production API. On Vercel Preview, set `PREVIEW_API_ORIGIN` to `https://daily-work-git-feature-authentication-tijanas-projects-d3ef5493.vercel.app` for `feature/authentication` only. The backend Vercel project is named `daily-work`. The build rejects missing values and any other destination. For another branch, review and pin its isolated backend alias before enabling Preview.
 
-[The Preview function](api/preview.js) forwards a short-lived Vercel OIDC identity to the pinned API. The backend trusts only the frontend project’s Preview environment for Preview access. The function forwards the original browser Origin and only the Daily Work session cookie. It rejects redirects and excludes Vercel access cookies. Production retains the direct rewrite.
+[The Preview function](api/preview.js) forwards a short-lived Vercel OIDC identity to the pinned API. The backend trusts only the frontend project’s Preview environment for Preview access. The function forwards the original browser Origin and only the Daily Work session cookie. It rejects redirects and excludes Vercel access cookies. In production, Vercel rewrites `/api/*` directly to `https://daily-work-backend.vercel.app/api/*`. The browser sees only the frontend origin, so session restoration works with third-party cookies blocked. The backend alone holds the database credentials.
 
 The matching backend Preview needs `PREVIEW_FRONTEND_ORIGIN` set to the exact frontend alias, plus `PREVIEW_MONGODB_URI` scoped to a disposable database. Use Vercel's branch-specific Preview settings. Keep protection enabled. A login redirect or HTML response from the upstream blocks verification. Check Cookie, Set-Cookie, Origin and private cache settings without recording their sensitive values.
 
-See the [release and rollback plan](https://github.com/tijana333/daily-work-backend/blob/feature/authentication/RELEASE.md) and [ten implementation questions](docs/authentication-interview.md).
+See the [release and rollback plan](https://github.com/tijana333/daily-work-backend/blob/main/RELEASE.md) and [ten implementation questions](docs/authentication-interview.md).
 
 ## Testing
 
@@ -153,7 +152,7 @@ See the [release and rollback plan](https://github.com/tijana333/daily-work-back
 
 Only the Node tests run under `npm test`. The browser checks were run separately.
 
-**Local authentication verification.** Chrome used the compiled backend and disposable MongoDB with third-party cookies blocked. Registration, session restoration, account isolation, logout and demo CRUD were checked locally. These results do not verify a hosted deployment.
+**Local authentication verification.** Chrome used the compiled backend and disposable MongoDB with third-party cookies blocked. Registration, session restoration, account isolation, logout and demo CRUD were checked locally. Separate checks on protected Vercel Preview verified registration, session restoration, owner-scoped CRUD, revocation and rate limiting using isolated Atlas data.
 
 ### Accessibility and responsive design
 
