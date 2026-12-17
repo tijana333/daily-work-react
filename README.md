@@ -7,15 +7,17 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://daily-work-react.vercel.app/">Live demo</a></strong> &nbsp; · &nbsp;
-  <strong><a href="https://github.com/tijana333/daily-work-backend">Backend repository</a></strong> (private)
+  <strong><a href="https://daily-work-react.vercel.app/">Open Daily Work</a></strong> &nbsp; · &nbsp;
+  <strong><a href="#authentication">How authentication works</a></strong>
 </p>
 
 [Tour](#product-tour) · [Architecture](#architecture) · [Implementation](#implementation) · [Local setup](#local-setup) · [Testing](#testing) · [Limitations](#limitations)
 
 ![Today with a draft entry, hours and intensity controls, weekly totals and a reflection prompt](docs/readme/today.webp)
 
-**Try Demo** opens a blank journal in this tab. Refreshing keeps its entries. Exiting clears them. The linked live site may still run the earlier shared journal, so use non-sensitive text there.
+**Sign in or create an account** to keep a private journal across devices. The live application saves entries to your account and calculates activity from your records only.
+
+**Try Demo** starts an empty journal without registration. Entries survive a refresh in the same tab. Choose **Exit demo** to clear them. Demo entries never reach the server.
 
 ## Product tour
 
@@ -45,7 +47,7 @@ Chrome captured the local production build using a fixed date and isolated, in-m
 
 ![React uses Fetch over HTTPS to call Next.js route handlers. Zod checks writes and Mongoose connects the API to MongoDB.](docs/readme/architecture.svg)
 
-This repository contains the browser application. The separate API owns the database connection and validates incoming writes. The [REST client](src/api/request.js) centralizes the endpoint, JSON encoding and response parsing. Components receive the HTTP status, success flag and response body.
+This repository contains the React application and Vercel routing configuration. The Next.js API lives in a separate private repository. It validates writes, enforces ownership and manages the database connection. The [REST client](src/api/request.js) centralizes the endpoint, JSON encoding and response parsing. Components receive the HTTP status, success flag and response body.
 
 | Layer | Technology and role |
 | --- | --- |
@@ -59,7 +61,7 @@ This repository contains the browser application. The separate API owns the data
 
 [AuthProvider](src/auth/AuthProvider.jsx) checks `GET /api/auth/me` before mounting a private route. Registration and login post credentials to `/api/auth/register` or `/api/auth/login`, then confirm the session through `me`. React keeps the returned identity in memory. The browser handles the HttpOnly cookie. A journal 401 or successful `POST /api/auth/logout` unmounts the workspace and its drafts.
 
-[useAuth](src/hooks/useAuth.js) selects the [account API](src/api/entriesApi.js) or the [demo adapter](src/api/demo.js). The backend derives ownership from the session. Demo entries live under a dedicated `sessionStorage` key. Demo mode never sends journal requests or imports account data.
+The provider selects the [account API](src/api/entriesApi.js) or the [demo adapter](src/api/demo.js). Components access the selected journal through [useAuth](src/hooks/useAuth.js). The backend derives ownership from the session. Demo entries live under a dedicated `sessionStorage` key. Demo mode never sends journal requests or imports account data.
 
 The backend hashes passwords with salted Argon2id (19 MiB, two passes, one lane) and rate-limits login and registration. It stores the SHA-256 digest of a random 32-byte session token. The production cookie is host-only, Secure and HttpOnly with SameSite=None. Every lookup enforces the seven-day deadline. All writes must come from the configured Origin. Each entry operation uses the authenticated owner, and statistics match that owner before aggregation.
 
@@ -112,14 +114,15 @@ docs/                   Screenshots, diagram and redesign comparison
 Use Node.js 24 and npm. Local Vite requires **no environment variables**. Development and `npm run preview` proxy `/api` to `http://127.0.0.1:3000`.
 
 ```bash
-# From the frontend checkout containing the local branch
+git clone https://github.com/tijana333/daily-work-react.git
+cd daily-work-react
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints, usually [localhost:5173](http://localhost:5173).
+Open the URL Vite prints, usually `http://localhost:5173`. Choose **Try Demo** to explore the journal locally without a backend.
 
-For account access, run the backend from `main` on port 3000 with an isolated development `MONGODB_URI`. Set `FRONTEND_ORIGIN=http://localhost:5173` in the backend environment. Keep credentials out of frontend files. Use the same hostname and port when opening the frontend so the backend can validate Origin on writes.
+For local sign-in, you need access to the private backend. Run its `main` branch on port 3000 with an isolated development `MONGODB_URI`. Set `FRONTEND_ORIGIN=http://localhost:5173` in the backend environment. Keep credentials out of frontend files. Use the same hostname and port when opening the frontend so the backend can validate Origin on writes.
 
 | Command | Purpose |
 | --- | --- |
@@ -138,7 +141,7 @@ For account access, run the backend from `main` on port 3000 with an isolated de
 
 The matching backend Preview needs `PREVIEW_FRONTEND_ORIGIN` set to the exact frontend alias, plus `PREVIEW_MONGODB_URI` scoped to a disposable database. Use Vercel's branch-specific Preview settings. Keep protection enabled. A login redirect or HTML response from the upstream blocks verification. Check Cookie, Set-Cookie, Origin and private cache settings without recording their sensitive values.
 
-See the [release and rollback plan](https://github.com/tijana333/daily-work-backend/blob/main/RELEASE.md) and [ten implementation questions](docs/authentication-interview.md).
+See [ten implementation questions](docs/authentication-interview.md) for a walkthrough of authentication and data isolation.
 
 ## Testing
 
@@ -152,7 +155,9 @@ See the [release and rollback plan](https://github.com/tijana333/daily-work-back
 
 Only the Node tests run under `npm test`. The browser checks were run separately.
 
-**Local authentication verification.** Chrome used the compiled backend and disposable MongoDB with third-party cookies blocked. Registration, session restoration, account isolation, logout and demo CRUD were checked locally. Separate checks on protected Vercel Preview verified registration, session restoration, owner-scoped CRUD, revocation and rate limiting using isolated Atlas data.
+**Local and Preview verification.** Chrome used the compiled backend and disposable MongoDB with third-party cookies blocked. Registration, session restoration, account isolation, logout and demo CRUD were checked locally. Separate checks on protected Vercel Preview verified registration, session restoration, owner-scoped CRUD, revocation and rate limiting using isolated Atlas data.
+
+**Production verification.** With third-party cookies blocked, the release checks covered registration, sign-in, session restoration and two accounts logging the same date. Cross-account reads, edits and deletes failed. Logout invalidated the session. Try Demo saved and reloaded an entry without journal API traffic. The test entries and accounts were removed.
 
 ### Accessibility and responsive design
 
